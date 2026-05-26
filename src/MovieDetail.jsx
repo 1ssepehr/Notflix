@@ -119,7 +119,6 @@ export default function MovieDetail({ lib, item, navigate, watchlist, watched, t
 
           <div className="section-head">
             <h2 className="section-title">Cast</h2>
-            <span className="shelf-action">See full credits →</span>
           </div>
         </div>
         <div className="cast-rail" style={{ paddingLeft: 'max(56px, calc((100vw - 1600px)/2 + 56px))', paddingRight: 'max(56px, calc((100vw - 1600px)/2 + 56px))', margin: 0 }}>

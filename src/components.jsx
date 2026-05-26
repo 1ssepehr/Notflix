@@ -97,16 +97,16 @@ export function PosterCard({ item, hover, watchlist, watched, toggleWatchlist, o
   if (!item) return null;
   const inWatchlist = watchlist.has(item.id);
   const isWatched = watched && watched.has(item.id);
-  const topQuality = item.versions?.[0]?.quality || (item.type === 'show' ? '4K' : '1080p');
+  const topQuality = item.versions?.[0]?.quality ?? null;  // null = no badge, not a fake fallback
   const hasHDR = !!item.versions?.[0]?.hdr;
   return (
     <div className={'poster-card' + (isWatched ? ' is-watched' : '')} data-hover={hover}>
       <div className="poster" onClick={() => onOpen?.(item)}>
         <PosterArt item={item} />
-        {showBadges &&
+        {showBadges && (hasHDR || topQuality) &&
           <div className="poster-badges">
             {hasHDR && <span className="q-badge hdr">HDR</span>}
-            <span className="q-badge">{topQuality}</span>
+            {topQuality && <span className="q-badge">{topQuality}</span>}
           </div>
         }
         <button
@@ -122,11 +122,25 @@ export function PosterCard({ item, hover, watchlist, watched, toggleWatchlist, o
         )}
         {hover === 'reveal' &&
           <div className="poster-overlay">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span style={{ fontSize: 12, color: '#fff', fontWeight: 500 }}>{item.title}</span>
-              <span className="mono" style={{ fontSize: 10, color: 'rgba(255,255,255,0.7)', letterSpacing: '0.06em' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <span style={{ fontSize: 12, color: '#fff', fontWeight: 500, textShadow: '0 1px 6px rgba(0,0,0,0.9)' }}>{item.title}</span>
+              <span className="mono" style={{ fontSize: 10, color: 'rgba(255,255,255,0.65)', letterSpacing: '0.05em' }}>
                 {item.yearRange || item.year} · {item.genres?.[0] || '—'}
               </span>
+              {(item.ratings?.imdb || item.ratings?.rt) && (
+                <div style={{ display: 'flex', gap: 10, marginTop: 1 }}>
+                  {item.ratings?.imdb && (
+                    <span className="mono" style={{ fontSize: 10, color: 'rgba(255,220,80,0.9)' }}>
+                      ★ {item.ratings.imdb}
+                    </span>
+                  )}
+                  {item.ratings?.rt && (
+                    <span className="mono" style={{ fontSize: 10, color: item.ratings.rt >= 75 ? 'rgba(110,210,130,0.9)' : 'rgba(230,120,80,0.9)' }}>
+                      {item.ratings.rt >= 75 ? '🍅' : '🥀'} {item.ratings.rt}%
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
             <div className="play" aria-hidden><Icon.Play /></div>
           </div>
@@ -201,7 +215,6 @@ export function Nav({ route, navigate, query, setQuery, search, watchlistCount, 
         <div className="brand" onClick={() => navigate({ page: 'home' })}>
           <span className="dot" />
           <span>Notflix</span>
-          <span className="ver">v2.6</span>
         </div>
         <nav className="nav-links">
           <span className={'nav-link' + (route.page === 'home' ? ' active' : '')} onClick={() => navigate({ page: 'home' })}>Home</span>

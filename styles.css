@@ -300,9 +300,10 @@ button { font: inherit; color: inherit; }
 }
 
 .poster-overlay {
-  position: absolute; inset: auto 0 0 0;
-  padding: 14px 12px 12px;
-  background: linear-gradient(to top, rgba(0,0,0,0.92), rgba(0,0,0,0.0));
+  position: absolute; inset: 0;
+  padding: 12px 12px;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  background: linear-gradient(to top, rgba(0,0,0,0.93) 0%, rgba(0,0,0,0.55) 38%, rgba(0,0,0,0.0) 68%);
   display: flex; align-items: center; justify-content: space-between;
   gap: 8px;
   pointer-events: none;
@@ -501,18 +502,16 @@ button { font: inherit; color: inherit; }
 
 /* ─── Filter bar ───────────────────────────────────────────────────────── */
 .filterbar {
-  display: flex; align-items: center; gap: 14px;
+  display: flex; align-items: flex-start; gap: 10px 14px;
+  flex-wrap: wrap;
   padding: 14px 0;
   border-bottom: 0.5px solid var(--hairline);
   margin-bottom: 8px;
-  overflow: hidden;
 }
 .filterbar-section {
   display: flex; align-items: center; gap: 8px;
-  flex-wrap: nowrap; overflow-x: auto;
-  scrollbar-width: none;
+  flex-wrap: wrap;
 }
-.filterbar-section::-webkit-scrollbar { display: none; }
 .filterbar-label {
   font-family: var(--mono); font-size: 10.5px;
   color: var(--fg-3); letter-spacing: 0.12em; text-transform: uppercase;
