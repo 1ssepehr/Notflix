@@ -1,0 +1,30 @@
+# ── Frontend (Node / Vite) ────────────────────────────────────────────────────
+/node_modules/
+/dist/
+/dist-ssr/
+/.vite/
+
+# ── Backend (Python / FastAPI) ────────────────────────────────────────────────
+# Environment — contains API keys. Use backend/.env.example as template.
+backend/.env
+backend/__pycache__/
+backend/**/__pycache__/
+backend/**/*.py[cod]
+backend/venv/
+backend/.venv/
+
+# Runtime data — database + image cache (large, reproducible via scan)
+backend/*.db
+backend/*.db-shm
+backend/*.db-wal
+backend/cache/
+
+# Stray
+backend/package-lock.json
+
+# ── Editor / AI session ───────────────────────────────────────────────────────
+.claude/
+
+# ── OS ────────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
