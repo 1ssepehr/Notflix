@@ -54,6 +54,7 @@ export default function App() {
   const [libError, setLibError] = React.useState(null);
   const [route, setRoute] = React.useState({ page: 'home' });
   const [historyStack, setHistoryStack] = React.useState([]);
+  const navDirRef = React.useRef('forward');
   const [query, setQuery] = React.useState('');
   const [filters, setFilters] = React.useState({ genres: [], rating: null, sort: 'added' });
   const [watchlist, setWatchlist] = React.useState(() => new Set());
@@ -108,6 +109,7 @@ export default function App() {
   const navigate = (next) => {
     const scrollY = window.scrollY;
     const shelfScrolls = Array.from(document.querySelectorAll('.shelf-rail')).map(el => el.scrollLeft);
+    navDirRef.current = 'forward';
     setRoute(prev => {
       if (next.page !== prev.page || next.id !== prev.id) {
         setHistoryStack(s => [...s, { ...prev, scrollY, shelfScrolls }]);
@@ -119,6 +121,7 @@ export default function App() {
   };
 
   const goBack = React.useCallback(() => {
+    navDirRef.current = 'back';
     setHistoryStack(prev => {
       if (!prev.length) return prev;
       const next = [...prev];
@@ -248,7 +251,7 @@ export default function App() {
            onSearchBlur={onSearchBlur}
            watchlistCount={watchlist.size}
            scanStatus={scanStatus} onScan={startScan} />
-      <main key={route.page + (route.id || '')}>
+      <main key={route.page + (route.id || '')} data-nav-dir={navDirRef.current}>
         {renderPage()}
       </main>
       {toast && <Toast message={toast} onDismiss={() => setToast(null)} />}
