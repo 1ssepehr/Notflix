@@ -666,6 +666,38 @@ async def _enrich_show_episodes(show_item_id: int, tmdb_id: int):
     log.debug("Episode metadata enriched for show %d", show_item_id)
 
 
+async def enrich_missing_episodes():
+    """
+    Startup task: find shows with un-enriched episode metadata and fill them in.
+    Runs once at boot; exits immediately if everything is already populated.
+    """
+    async with AsyncSessionLocal() as db:
+        result = await db.execute(
+            select(MediaItem.id, MediaItem.tmdb_id, MediaItem.title)
+            .join(Season, Season.show_id == MediaItem.id)
+            .join(Episode, Episode.season_id == Season.id)
+            .where(MediaItem.type == "show")
+            .where(MediaItem.tmdb_id.isnot(None))
+            .where(Episode.title.is_(None))
+            .distinct()
+        )
+        rows = result.all()
+
+    if not rows:
+        log.debug("Episode enrichment: all shows up to date")
+        return
+
+    log.info("Episode enrichment: %d show(s) need metadata — fetching in background", len(rows))
+    for item_id, tmdb_id, title in rows:
+        try:
+            await _enrich_show_episodes(item_id, tmdb_id)
+            log.info("Episode enrichment done: %s", title)
+        except Exception:
+            log.exception("Episode enrichment failed for show %d (%s)", item_id, title)
+        await asyncio.sleep(0.5)
+    log.info("Episode enrichment: complete")
+
+
 # ── Primary version logic ─────────────────────────────────────────────────────
 
 async def _recompute_primary_version(db: AsyncSession, movie_id: int):

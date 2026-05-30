@@ -121,7 +121,7 @@ export default function TVDetail({ lib, item, navigate, watchlist, watched, togg
                    className={'season-tab' + (s.number === activeSeasonNum ? ' active' : '')}
                    onClick={() => setActiveSeasonNum(s.number)}>
                 <span>Season {s.number}</span>
-                <span className="num">{s.year} · {s.episodeCount || s.episodes?.length} ep</span>
+                {s.year && <span className="num">{s.year}</span>}
               </div>
             ))}
           </div>
@@ -129,15 +129,15 @@ export default function TVDetail({ lib, item, navigate, watchlist, watched, togg
           <div className="episodes">
             {activeSeason?.episodes?.map(ep => (
               <div key={ep.num} className="episode" onClick={() => openExternal(item, 'play', ep)}>
-                <div className="episode-thumb">
-                  <BackdropArt item={item} />
-                  <span className="episode-num">{String(ep.num).padStart(2, '0')}</span>
-                  <div className="play-overlay"><div className="play-icon"><Icon.Play /></div></div>
-                </div>
+                <span className="episode-num">{String(ep.num).padStart(2, '0')}</span>
                 <div className="episode-body">
-                  <div className="episode-title-row"><span className="episode-title">{ep.title}</span></div>
-                  <div className="episode-meta"><span>{ep.airDate}</span><span>·</span><span>{ep.runtime} min</span></div>
-                  <p className="episode-desc">{ep.desc}</p>
+                  <span className="episode-title">{ep.title || `Episode ${ep.num}`}</span>
+                  <div className="episode-meta">
+                    {ep.airDate && <span>{ep.airDate}</span>}
+                    {ep.airDate && ep.runtime ? <span>·</span> : null}
+                    {ep.runtime ? <span>{ep.runtime} min</span> : null}
+                  </div>
+                  {ep.desc && <p className="episode-desc">{ep.desc}</p>}
                 </div>
                 <div className="episode-tech">
                   <div className="qbox">
@@ -147,9 +147,6 @@ export default function TVDetail({ lib, item, navigate, watchlist, watched, togg
                       {ep.subs ? <Icon.Subs /> : <Icon.SubsOff />}
                     </div>
                   </div>
-                  <button className="iconbtn" aria-label="Episode menu" onClick={(e) => e.stopPropagation()}>
-                    <Icon.More />
-                  </button>
                 </div>
               </div>
             ))}

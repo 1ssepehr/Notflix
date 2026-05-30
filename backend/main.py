@@ -48,6 +48,9 @@ async def lifespan(app: FastAPI):
     await tmdb.start()
     await omdb.start()
 
+    from scanner.scanner import enrich_missing_episodes
+    asyncio.create_task(enrich_missing_episodes())
+
     # Optional periodic rescan
     if settings.auto_scan_interval_hours > 0:
         asyncio.create_task(_periodic_scan())
