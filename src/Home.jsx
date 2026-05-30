@@ -134,7 +134,7 @@ export default function Home({ lib, navigate, watchlist, watched, toggleWatchlis
       <Shelf title="Recently added" subtitle={`${recentlyAdded.length} new`}
         items={applyFilters(recentlyAdded)} hover={hover} watchlist={watchlist} watched={watched}
         toggleWatchlist={toggleWatchlist} onOpen={(it) => navigate({ page: 'detail', id: it.id })}
-        action="See all" />
+        onAction={() => navigate({ page: 'movies' })} />
 
       <Shelf title="Top rated" subtitle="9.0+ on IMDb"
         items={applyFilters(topRated)} hover={hover} watchlist={watchlist} watched={watched}

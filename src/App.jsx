@@ -53,7 +53,7 @@ export default function App() {
   const [library, setLibrary] = React.useState(null);
   const [libError, setLibError] = React.useState(null);
   const [route, setRoute] = React.useState({ page: 'home' });
-  const prevRouteRef = React.useRef({ page: 'home' });
+  const [historyStack, setHistoryStack] = React.useState([]);
   const [query, setQuery] = React.useState('');
   const [filters, setFilters] = React.useState({ genres: [], rating: null, sort: 'added' });
   const [watchlist, setWatchlist] = React.useState(() => new Set());
@@ -108,12 +108,30 @@ export default function App() {
   const navigate = (next) => {
     setRoute(prev => {
       if (next.page !== prev.page || next.id !== prev.id) {
-        if (prev.page !== 'search') prevRouteRef.current = prev;
+        setHistoryStack(s => [...s, prev]);
+        window.history.pushState(null, '');
       }
       return next;
     });
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
+
+  const goBack = React.useCallback(() => {
+    setHistoryStack(prev => {
+      if (!prev.length) return prev;
+      const next = [...prev];
+      const dest = next.pop();
+      setRoute(dest);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      return next;
+    });
+  }, []);
+
+  React.useEffect(() => {
+    const onPop = () => goBack();
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [goBack]);
 
   const toggleWatchlist = (id) => {
     setWatchlist(prev => {
@@ -137,7 +155,7 @@ export default function App() {
 
   const onSearchBlur = () => {
     if (!query.trim() && route.page === 'search') {
-      setRoute(prevRouteRef.current || { page: 'home' });
+      goBack();
     }
   };
 
@@ -185,7 +203,8 @@ export default function App() {
   if (libError) return <ErrorScreen error={libError} />;
   if (!library)  return <LoadingScreen />;
 
-  const sharedProps = { navigate, watchlist, watched, toggleWatchlist, toggleWatched, hover: t.hoverStyle, openExternal, startScan, scanStatus };
+  const canGoBack = historyStack.length > 0;
+  const sharedProps = { navigate, goBack, canGoBack, watchlist, watched, toggleWatchlist, toggleWatched, hover: t.hoverStyle, openExternal, startScan, scanStatus };
 
   const renderPage = () => {
     switch (route.page) {
@@ -215,7 +234,7 @@ export default function App() {
 
   return (
     <>
-      <Nav route={route} navigate={navigate}
+      <Nav route={route} navigate={navigate} goBack={goBack} canGoBack={canGoBack}
            query={query} setQuery={setQuery} search={search}
            onSearchBlur={onSearchBlur}
            watchlistCount={watchlist.size}

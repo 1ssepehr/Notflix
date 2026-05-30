@@ -99,6 +99,8 @@ button { font: inherit; color: inherit; }
   display: grid; grid-template-columns: auto 1fr auto;
   align-items: center; gap: 28px;
 }
+.nav-brand-group { display: flex; align-items: center; gap: 6px; }
+.nav-back { padding: 6px; color: var(--fg-2); }
 .brand {
   display: flex; align-items: baseline; gap: 8px;
   font-family: var(--serif); font-size: 22px; letter-spacing: -0.015em;
@@ -301,10 +303,9 @@ button { font: inherit; color: inherit; }
 
 .poster-overlay {
   position: absolute; inset: 0;
-  padding: 12px 12px;
-  display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 12px;
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start;
   background: linear-gradient(to top, rgba(0,0,0,0.93) 0%, rgba(0,0,0,0.55) 38%, rgba(0,0,0,0.0) 68%);
-  display: flex; align-items: center; justify-content: space-between;
   gap: 8px;
   pointer-events: none;
 }
@@ -406,13 +407,9 @@ button { font: inherit; color: inherit; }
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+.shelf-title-link { cursor: pointer; transition: opacity .15s; }
+.shelf-title-link:hover { opacity: 0.7; }
 .shelf-actions { display: flex; gap: 14px; align-items: center; }
-.shelf-action {
-  font-size: 12px; color: var(--fg-2);
-  font-family: var(--mono); letter-spacing: 0.04em;
-  cursor: pointer;
-}
-.shelf-action:hover { color: var(--fg); }
 
 .shelf-rail {
   display: grid;
@@ -420,11 +417,9 @@ button { font: inherit; color: inherit; }
   grid-auto-columns: var(--poster-w);
   gap: var(--shelf-gap);
   overflow-x: auto;
-  scroll-snap-type: x proximity;
   padding: 6px 56px 26px;
   margin: 0 -56px;
 }
-.shelf-rail > * { scroll-snap-align: start; }
 
 /* ─── Backdrop hero ────────────────────────────────────────────────────── */
 .hero {

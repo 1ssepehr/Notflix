@@ -5,9 +5,9 @@ import { Footer } from './MovieDetail.jsx';
 export default function TVDetail({ lib, item, navigate, watchlist, watched, toggleWatchlist, toggleWatched, hover, openExternal }) {
   const inWatchlist = watchlist.has(item.id);
   const isWatched = watched.has(item.id);
-  const [activeSeasonNum, setActiveSeasonNum] = React.useState(item.seasons?.[item.seasons.length - 1]?.number || 1);
+  const [activeSeasonNum, setActiveSeasonNum] = React.useState(item.seasons?.[0]?.number || 1);
   const activeSeason = item.seasons?.find(s => s.number === activeSeasonNum) || item.seasons?.[0];
-  const lastEp = activeSeason?.episodes?.[activeSeason.episodes.length - 1];
+  const firstEp = item.seasons?.[0]?.episodes?.[0];
   const hasSubs = activeSeason?.episodes?.some(e => e.subs);
   const similarItems = (item.similar || []).map(id => lib.byId[id]).filter(Boolean);
   const totalEpisodes = item.seasons?.reduce((n, s) => n + (s.episodes?.length || s.episodeCount || 0), 0);
@@ -62,12 +62,12 @@ export default function TVDetail({ lib, item, navigate, watchlist, watched, togg
               </div>
 
               <div className="detail-action-row">
-                <button className="btn" onClick={() => openExternal(item, 'play', lastEp)}>
-                  <Icon.Play /> Resume · S{activeSeasonNum} · E{lastEp?.num || 1}
+                <button className="btn" onClick={() => openExternal(item, 'play', firstEp)}>
+                  <Icon.Play /> Play from pilot
                 </button>
                 <div className="qbox">
-                  <div className="qbox-cell on">{lastEp?.quality || '1080p'}</div>
-                  {lastEp?.hdr && <div className="qbox-cell on" style={{ color: 'oklch(0.85 0.10 80)' }}>{lastEp.hdr}</div>}
+                  <div className="qbox-cell on">{firstEp?.quality || '1080p'}</div>
+                  {firstEp?.hdr && <div className="qbox-cell on" style={{ color: 'oklch(0.85 0.10 80)' }}>{firstEp.hdr}</div>}
                   <div className={'qbox-cell ' + (hasSubs ? 'on' : 'dim')}>
                     {hasSubs ? <Icon.Subs /> : <Icon.SubsOff />}
                     {hasSubs ? 'Subs available' : 'No subs'}

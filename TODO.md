@@ -2,8 +2,7 @@
 
 ## Bugs
 
-- **Back navigation** — no history. Hitting back after opening a detail page leaves you stranded.
-  Needs either a URL-based router (React Router / TanStack Router) or a simple `history[]` stack in App state.
+- ~~**Back navigation**~~ — implemented: `historyStack` state array in App + `window.history.pushState` so the browser back button also works. A `←` chevron appears in the Nav whenever the stack is non-empty.
 
 - **Hero is always the same item** — the home page hero picks the most-recently-added item, which
   never changes. Consider rotating through the top-5 most-recent on a timer, or picking randomly from

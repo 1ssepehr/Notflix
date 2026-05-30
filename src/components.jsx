@@ -167,25 +167,63 @@ export function SkeletonCard() {
 }
 
 /* ─── Shelf ─────────────────────────────────────────────────────────────── */
-export function Shelf({ title, subtitle, items, hover, watchlist, watched, toggleWatchlist, onOpen, action }) {
+export function Shelf({ title, subtitle, items, hover, watchlist, watched, toggleWatchlist, onOpen, onAction }) {
   const railRef = React.useRef(null);
+  const drag = React.useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
+
   const scroll = (dir) => railRef.current?.scrollBy({ left: dir * 600, behavior: 'smooth' });
+
+  const onMouseDown = (e) => {
+    if (e.button !== 0) return;
+    const rail = railRef.current;
+    drag.current = { active: true, startX: e.clientX, scrollLeft: rail.scrollLeft, moved: false };
+    rail.style.cursor = 'grabbing';
+    rail.style.userSelect = 'none';
+
+    const onMove = (ev) => {
+      const delta = ev.clientX - drag.current.startX;
+      if (Math.abs(delta) > 5) drag.current.moved = true;
+      rail.scrollLeft = drag.current.scrollLeft - delta;
+    };
+    const onUp = () => {
+      drag.current.active = false;
+      rail.style.cursor = '';
+      rail.style.userSelect = '';
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  };
+
+  const onClickCapture = (e) => {
+    if (drag.current.moved) {
+      e.stopPropagation();
+      drag.current.moved = false;
+    }
+  };
+
   return (
     <section className="shelf">
       <div className="page-wide">
         <div className="shelf-head">
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
-            <h2 className="shelf-title">{title}</h2>
+            <h2 className={'shelf-title' + (onAction ? ' shelf-title-link' : '')} onClick={onAction}>
+              {title}
+            </h2>
             {subtitle && <span className="shelf-sub">{subtitle}</span>}
           </div>
           <div className="shelf-actions">
-            {action && <span className="shelf-action">{action}</span>}
             <button className="iconbtn" onClick={() => scroll(-1)} aria-label="Scroll left"><Icon.Chevron style={{ transform: 'rotate(180deg)' }} /></button>
             <button className="iconbtn" onClick={() => scroll(1)} aria-label="Scroll right"><Icon.Chevron /></button>
           </div>
         </div>
       </div>
-      <div ref={railRef} className="shelf-rail" style={{ paddingLeft: 'max(56px, calc((100vw - 1600px)/2 + 56px))', paddingRight: 'max(56px, calc((100vw - 1600px)/2 + 56px))', marginLeft: 0, marginRight: 0 }}>
+      <div ref={railRef} className="shelf-rail"
+           style={{ paddingLeft: 'max(56px, calc((100vw - 1600px)/2 + 56px))', paddingRight: 'max(56px, calc((100vw - 1600px)/2 + 56px))', marginLeft: 0, marginRight: 0, cursor: 'grab' }}
+           onMouseDown={onMouseDown}
+           onDragStart={e => e.preventDefault()}
+           onClickCapture={onClickCapture}>
         {items.map((it) =>
           <PosterCard key={it.id} item={it}
             hover={hover} watchlist={watchlist} watched={watched}
@@ -197,7 +235,7 @@ export function Shelf({ title, subtitle, items, hover, watchlist, watched, toggl
 }
 
 /* ─── Nav ───────────────────────────────────────────────────────────────── */
-export function Nav({ route, navigate, query, setQuery, search, watchlistCount, onSearchBlur, scanStatus, onScan }) {
+export function Nav({ route, navigate, goBack, canGoBack, query, setQuery, search, watchlistCount, onSearchBlur, scanStatus, onScan }) {
   const inputRef = React.useRef(null);
   React.useEffect(() => {
     const h = (e) => {
@@ -212,9 +250,16 @@ export function Nav({ route, navigate, query, setQuery, search, watchlistCount, 
   return (
     <header className="nav">
       <div className="nav-inner">
-        <div className="brand" onClick={() => navigate({ page: 'home' })}>
-          <span className="dot" />
-          <span>Notflix</span>
+        <div className="nav-brand-group">
+          {canGoBack && (
+            <button className="iconbtn nav-back" onClick={goBack} aria-label="Go back" title="Go back">
+              <Icon.Chevron style={{ transform: 'rotate(180deg)' }} />
+            </button>
+          )}
+          <div className="brand" onClick={() => navigate({ page: 'home' })}>
+            <span className="dot" />
+            <span>Notflix</span>
+          </div>
         </div>
         <nav className="nav-links">
           <span className={'nav-link' + (route.page === 'home' ? ' active' : '')} onClick={() => navigate({ page: 'home' })}>Home</span>
