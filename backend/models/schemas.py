@@ -43,6 +43,7 @@ class RatingsSchema(BaseModel):
 class CastMemberSchema(BaseModel):
     actor: str
     character: str
+    photo: Optional[str] = None
 
 
 class MediaItemSchema(BaseModel):

@@ -26,13 +26,41 @@ from config import settings
 from database import AsyncSessionLocal, upsert_fts
 from metadata.omdb import omdb
 from metadata.tmdb import tmdb
-from models.db import Collection, Episode, MediaItem, MovieVersion, Season
+from models.db import Collection, Episode, FailedLookup, MediaItem, MovieVersion, Season
 from scanner.mediainfo import get_subtitle_tracks, has_any_subs
 from scanner.parser import parse_filename, quality_rank
 
 log = logging.getLogger(__name__)
 
 VIDEO_EXT = set(settings.video_extensions)
+FAILED_LOOKUP_TTL_DAYS = 7
+
+
+async def _is_failed_lookup(db: AsyncSession, file_path: str, file_mtime: str) -> bool:
+    """Return True if this file recently failed a TMDB lookup and hasn't changed."""
+    result = await db.execute(
+        select(FailedLookup).where(FailedLookup.file_path == file_path)
+    )
+    row = result.scalar_one_or_none()
+    if row is None or row.file_mtime != file_mtime:
+        return False
+    age_days = (datetime.utcnow() - datetime.fromisoformat(row.failed_at)).days
+    return age_days < FAILED_LOOKUP_TTL_DAYS
+
+
+async def _record_failed_lookup(db: AsyncSession, file_path: str, file_mtime: str):
+    """Upsert a failed-lookup record for this file."""
+    result = await db.execute(
+        select(FailedLookup).where(FailedLookup.file_path == file_path)
+    )
+    row = result.scalar_one_or_none()
+    if row is None:
+        row = FailedLookup(file_path=file_path, file_mtime=file_mtime, failed_at=datetime.utcnow().isoformat())
+        db.add(row)
+    else:
+        row.file_mtime = file_mtime
+        row.failed_at = datetime.utcnow().isoformat()
+
 
 # In-scan cache: prevents N TMDB searches for N episodes of the same show.
 # Maps "normalized_title:year" → MediaItem.id (None = TMDB returned nothing).
@@ -161,6 +189,10 @@ async def _process_movie_file(db: AsyncSession, fpath: Path):
     if existing_ver and existing_ver.file_mtime == mtime:
         return
 
+    # Fast path: recently failed TMDB lookup, file unchanged
+    if await _is_failed_lookup(db, str(fpath), mtime):
+        return
+
     parsed = parse_filename(fpath)
     if parsed["type"] == "episode":
         log.debug("Skipping episode-named file in movie dir: %s", fpath.name)
@@ -175,6 +207,7 @@ async def _process_movie_file(db: AsyncSession, fpath: Path):
     # Resolve or create MediaItem via TMDB
     item = await _resolve_movie_item(db, title, year, fpath)
     if item is None:
+        await _record_failed_lookup(db, str(fpath), mtime)
         return
 
     # Upsert version row
@@ -246,7 +279,15 @@ async def _create_movie_item(
     genres = [g["name"] for g in details.get("genres", [])]
     crew = details.get("credits", {}).get("crew", [])
     cast_raw = details.get("credits", {}).get("cast", [])[:15]
-    cast = [{"actor": c["name"], "character": c["character"]} for c in cast_raw]
+    cast = []
+    for c in cast_raw:
+        entry: dict = {"actor": c["name"], "character": c["character"]}
+        if c.get("profile_path"):
+            person_id = c["id"]
+            photo_local = Path(settings.image_cache_dir) / "cast" / str(person_id) / "photo.jpg"
+            asyncio.create_task(tmdb.cache_image(c["profile_path"], photo_local, "w185"))
+            entry["photo"] = f"cast/{person_id}/photo.jpg"
+        cast.append(entry)
     director = next((c["name"] for c in crew if c["job"] == "Director"), None)
     writers = [c["name"] for c in crew if c["department"] == "Writing"][:3]
     composer = next(
@@ -368,8 +409,13 @@ async def _process_episode_file(db: AsyncSession, fpath: Path, parsed: dict):
     if existing_ep and existing_ep.file_mtime == mtime:
         return
 
+    # Fast path: recently failed TMDB lookup, file unchanged
+    if await _is_failed_lookup(db, str(fpath), mtime):
+        return
+
     show = await _resolve_show_by_title(db, parsed.get("title", ""), parsed.get("year"))
     if show is None:
+        await _record_failed_lookup(db, str(fpath), mtime)
         return
 
     season = await _resolve_season(db, show, season_num)
@@ -451,7 +497,15 @@ async def _create_show_item(db: AsyncSession, tmdb_id: int) -> "MediaItem":
     genres = [g["name"] for g in details.get("genres", [])]
     crew = details.get("credits", {}).get("crew", [])
     cast_raw = details.get("credits", {}).get("cast", [])[:15]
-    cast = [{"actor": c["name"], "character": c["character"]} for c in cast_raw]
+    cast = []
+    for c in cast_raw:
+        entry: dict = {"actor": c["name"], "character": c["character"]}
+        if c.get("profile_path"):
+            person_id = c["id"]
+            photo_local = Path(settings.image_cache_dir) / "cast" / str(person_id) / "photo.jpg"
+            asyncio.create_task(tmdb.cache_image(c["profile_path"], photo_local, "w185"))
+            entry["photo"] = f"cast/{person_id}/photo.jpg"
+        cast.append(entry)
     creator = ", ".join(
         c.get("name", "") for c in details.get("created_by", [])
     ) or None

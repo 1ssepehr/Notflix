@@ -138,6 +138,19 @@ class Episode(Base):
     __table_args__ = (UniqueConstraint("season_id", "episode_number"),)
 
 
+class FailedLookup(Base):
+    """
+    Tracks files where TMDB returned no match, to avoid retrying on every scan.
+    Entries expire after FAILED_LOOKUP_TTL_DAYS days, or immediately when file mtime changes.
+    """
+    __tablename__ = "failed_lookup"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    file_path = Column(String, unique=True, nullable=False, index=True)
+    file_mtime = Column(String, nullable=False)
+    failed_at = Column(String, nullable=False)          # ISO datetime
+
+
 class Collection(Base):
     """TMDB collection (e.g. 'The Godfather Collection')."""
     __tablename__ = "collection"

@@ -107,8 +107,16 @@ def _item_to_schema(
         tmdb=ratings_raw.get("tmdb"),
     )
 
+    _base = f"http://{settings.host}:{settings.port}"
     cast_raw = _json(item.cast, [])
-    cast = [CastMemberSchema(**c) for c in cast_raw if "actor" in c and "character" in c]
+    cast = [
+        CastMemberSchema(
+            actor=c["actor"],
+            character=c["character"],
+            photo=f"{_base}/images/{c['photo']}" if c.get("photo") else None,
+        )
+        for c in cast_raw if "actor" in c and "character" in c
+    ]
 
     versions_raw = item.versions  # already sorted by is_primary desc
     versions = [_version_to_schema(v, i) for i, v in enumerate(versions_raw)]
@@ -140,7 +148,6 @@ def _item_to_schema(
         str(item.collection.tmdb_id) if item.collection else None
     )
 
-    _base = f"http://{settings.host}:{settings.port}"
     poster_url   = f"{_base}/images/{item.poster_local}"   if item.poster_local   else None
     backdrop_url = f"{_base}/images/{item.backdrop_local}" if item.backdrop_local else None
 

@@ -286,7 +286,7 @@ export function Nav({ route, navigate, goBack, canGoBack, query, setQuery, searc
             className="iconbtn"
             aria-label={scanStatus?.running ? 'Scan in progress…' : 'Scan library'}
             title={scanStatus?.running
-              ? `Scanning… ${scanStatus.processed}/${scanStatus.total || '?'} files`
+              ? (scanStatus.total > 0 ? `Scanning… ${scanStatus.processed}/${scanStatus.total} files` : 'Scanning… starting')
               : 'Scan library for new media'}
             onClick={onScan}
             disabled={scanStatus?.running}
@@ -296,9 +296,9 @@ export function Nav({ route, navigate, goBack, canGoBack, query, setQuery, searc
               background: scanStatus?.running ? 'var(--amber, #e8c66b)' : 'var(--jade)',
               animation: scanStatus?.running ? 'pulse 1.4s ease-in-out infinite' : 'none',
             }} />
-            {scanStatus?.running && (
+            {scanStatus?.running && scanStatus.total > 0 && (
               <span className="mono" style={{ fontSize: 10, letterSpacing: '0.04em', color: 'var(--fg-3)' }}>
-                {scanStatus.processed}/{scanStatus.total || '…'}
+                {scanStatus.processed}/{scanStatus.total}
               </span>
             )}
           </button>
@@ -375,7 +375,7 @@ export function Toast({ message, onDismiss }) {
 }
 
 /* ─── Cast card ─────────────────────────────────────────────────────────── */
-export function CastCard({ actor, character }) {
+export function CastCard({ actor, character, photo }) {
   const initials = actor.split(' ').map((s) => s[0]).slice(0, 2).join('');
   const hue = (actor.charCodeAt(0) * 47 + actor.length * 13) % 360;
   return (
@@ -384,6 +384,7 @@ export function CastCard({ actor, character }) {
         background: `radial-gradient(120% 100% at 30% 25%, oklch(0.35 0.04 ${hue}) 0%, oklch(0.18 0.02 ${hue}) 80%)`
       }}>
         <span className="initials">{initials}</span>
+        {photo && <img src={photo} alt={actor} className="cast-photo" onError={e => e.currentTarget.remove()} />}
       </div>
       <div className="cast-name">{actor}</div>
       <div className="cast-char">{character}</div>
