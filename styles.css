@@ -451,10 +451,13 @@ button { font: inherit; color: inherit; }
       rgba(17,16,14, calc(0.88 * var(--bd-mix))) 0%,
       rgba(17,16,14, calc(0.55 * var(--bd-mix))) 40%,
       rgba(17,16,14, calc(0.20 * var(--bd-mix))) 100%),
+    linear-gradient(to bottom,
+      rgba(17,16,14, 0.65) 0%,
+      rgba(17,16,14, 0.00) 25%),
     linear-gradient(to top,
-      rgba(17,16,14, 1) 0%,
-      rgba(17,16,14, 0.20) 32%,
-      rgba(17,16,14, 0.00) 70%);
+      rgba(17,16,14, 1.00) 0%,
+      rgba(17,16,14, 0.55) 28%,
+      rgba(17,16,14, 0.00) 60%);
 }
 .hero-body {
   position: absolute; inset: 0;
@@ -538,6 +541,21 @@ button { font: inherit; color: inherit; }
   height: 72vh; min-height: 540px; max-height: 720px;
   overflow: hidden;
   margin-bottom: -120px;
+}
+.detail-hero::after {
+  content: '';
+  position: absolute; inset: 0; z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom,
+      rgba(17,16,14, 0.50) 0%,
+      rgba(17,16,14, 0.00) 22%),
+    linear-gradient(to top,
+      rgba(17,16,14, 1.00) 0%,
+      rgba(17,16,14, 0.92) 18%,
+      rgba(17,16,14, 0.60) 38%,
+      rgba(17,16,14, 0.15) 58%,
+      rgba(17,16,14, 0.00) 72%);
 }
 
 .detail-body {

@@ -71,24 +71,22 @@ export function PosterArt({ item, size = 'card' }) {
 export function BackdropArt({ item }) {
   const [imgError, setImgError] = React.useState(false);
   const [a, b] = item.palette || ['#1a1814', '#3a3024'];
-
-  if (item.backdrop && !imgError) {
-    return (
-      <img
-        className="hero-bg"
-        src={item.backdrop}
-        alt=""
-        loading="lazy"
-        onError={() => setImgError(true)}
-        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', position: 'absolute', inset: 0 }}
-      />
-    );
-  }
+  const hasImage = item.backdrop && !imgError;
 
   return (
-    <div className="hero-bg" style={{
-      background: `radial-gradient(80% 120% at 80% 30%, ${b} 0%, ${a} 55%, #0a0806 100%)`
-    }} />
+    <div className="hero-bg" style={
+      !hasImage ? { background: `radial-gradient(80% 120% at 80% 30%, ${b} 0%, ${a} 55%, #0a0806 100%)` } : {}
+    }>
+      {hasImage && (
+        <img
+          src={item.backdrop}
+          alt=""
+          loading="lazy"
+          onError={() => setImgError(true)}
+          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+        />
+      )}
+    </div>
   );
 }
 

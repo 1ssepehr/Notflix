@@ -3,12 +3,15 @@ import { Icon, PosterArt, BackdropArt, Shelf, FilterBar } from './components.jsx
 import { Footer } from './MovieDetail.jsx';
 
 export default function Home({ lib, navigate, watchlist, watched, toggleWatchlist, hover, filters, setFilters, openExternal, startScan, scanStatus }) {
-  // Most recently added show; fall back to most recently added movie
+  // Daily rotating pick: deterministic by date, from well-rated items that have a backdrop.
   const heroItem = React.useMemo(() => {
-    const pool = lib.shows.length > 0 ? lib.shows : lib.movies;
-    return pool.length > 0
-      ? [...pool].sort((a, b) => (b.dateAdded || '').localeCompare(a.dateAdded || ''))[0]
-      : null;
+    let pool = lib.all.filter((m) => m.backdrop && ((m.ratings?.imdb || 0) >= 7 || (m.ratings?.tmdb || 0) >= 7));
+    if (pool.length === 0) pool = lib.all.filter((m) => m.backdrop);
+    if (pool.length === 0) pool = lib.all;
+    if (pool.length === 0) return null;
+    const today = new Date();
+    const seed = today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate();
+    return pool[seed % pool.length];
   }, [lib]);
 
   const allGenres = Array.from(new Set(lib.all.flatMap((m) => m.genres || []))).sort();
@@ -84,7 +87,7 @@ export default function Home({ lib, navigate, watchlist, watched, toggleWatchlis
               <span className="eyebrow" style={{ color: 'var(--accent)' }}>
                 Editorial Pick · {isShow ? 'Series' : 'Film'}
               </span>
-              <span className="eyebrow" style={{ color: 'var(--fg-3)' }}>Recently added</span>
+              <span className="eyebrow" style={{ color: 'var(--fg-3)' }}>Today's pick</span>
             </div>
             <h1 className="hero-title">{heroItem.title}</h1>
             <div className="hero-meta">
