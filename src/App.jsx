@@ -106,9 +106,11 @@ export default function App() {
   }, []);
 
   const navigate = (next) => {
+    const scrollY = window.scrollY;
+    const shelfScrolls = Array.from(document.querySelectorAll('.shelf-rail')).map(el => el.scrollLeft);
     setRoute(prev => {
       if (next.page !== prev.page || next.id !== prev.id) {
-        setHistoryStack(s => [...s, prev]);
+        setHistoryStack(s => [...s, { ...prev, scrollY, shelfScrolls }]);
         window.history.pushState(null, '');
       }
       return next;
@@ -120,9 +122,16 @@ export default function App() {
     setHistoryStack(prev => {
       if (!prev.length) return prev;
       const next = [...prev];
-      const dest = next.pop();
+      const { scrollY, shelfScrolls, ...dest } = next.pop();
       setRoute(dest);
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: scrollY ?? 0, behavior: 'instant' });
+        if (shelfScrolls) {
+          document.querySelectorAll('.shelf-rail').forEach((el, i) => {
+            if (shelfScrolls[i] != null) el.scrollLeft = shelfScrolls[i];
+          });
+        }
+      });
       return next;
     });
   }, []);
