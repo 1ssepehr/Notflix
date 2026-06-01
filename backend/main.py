@@ -18,7 +18,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from api import detail, library, play, scan, search, watchlist
@@ -109,23 +109,42 @@ app.include_router(scan.router, prefix="/api", tags=["Scanner"])
 app.include_router(play.router, prefix="/api", tags=["Player"])
 
 
-@app.get("/", include_in_schema=False)
-async def root():
-    return RedirectResponse(url="/docs")
-
-
 @app.get("/api/health")
 async def health():
     return {"status": "ok", "version": app.version}
 
 
+# ── Frontend (built by `npm run build`) ──────────────────────────────────────
+# When dist/ exists, serve the React SPA from the same origin as the API.
+# The /assets mount handles hashed JS/CSS bundles; the catch-all returns
+# index.html for every other path so client-side routing works correctly.
+# When dist/ is absent (pure dev mode), fall back to the API docs redirect.
+_DIST = Path(__file__).parent.parent / "dist"
+
+if _DIST.exists():
+    app.mount("/assets", StaticFiles(directory=str(_DIST / "assets")), name="frontend-assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def spa_fallback(full_path: str):
+        candidate = (_DIST / full_path).resolve()
+        if candidate.is_relative_to(_DIST.resolve()) and candidate.is_file():
+            return FileResponse(str(candidate))
+        return FileResponse(str(_DIST / "index.html"))
+else:
+    @app.get("/", include_in_schema=False)
+    async def root():
+        return RedirectResponse(url="/docs")
+
+
 if __name__ == "__main__":
     import uvicorn
 
+    # Set NOTFLIX_DEV=1 in the terminal to get hot-reload; the launcher
+    # intentionally omits it so pythonw can run as a single windowless process.
     uvicorn.run(
         "main:app",
         host=settings.host,
         port=settings.port,
-        reload=True,
+        reload=os.getenv("NOTFLIX_DEV") == "1",
         log_level="info",
     )

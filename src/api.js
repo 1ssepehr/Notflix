@@ -1,4 +1,6 @@
-export const API_BASE = 'http://127.0.0.1:8000';
+// In dev (Vite HMR server) hit the backend directly; in the built app
+// everything is served from the same origin so no prefix is needed.
+export const API_BASE = import.meta.env.DEV ? 'http://127.0.0.1:8000' : '';
 
 export async function fetchLibrary() {
   const r = await fetch(`${API_BASE}/api/library`);
