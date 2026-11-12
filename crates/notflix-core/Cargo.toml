@@ -1,0 +1,22 @@
+[package]
+name = "notflix-core"
+version.workspace = true
+edition.workspace = true
+description = "Notflix domain logic: library database, scanner, metadata, playback. No UI dependencies."
+
+[dependencies]
+async-trait = "0.1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde.workspace = true
+serde_json.workspace = true
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros", "derive", "json"] }
+thiserror = "2"
+tokio.workspace = true
+tracing.workspace = true
+unicode-normalization = "0.1"
+walkdir = "2"
+
+[dev-dependencies]
+tempfile = "3"

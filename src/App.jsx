@@ -8,7 +8,11 @@ import Home from './Home.jsx';
 import Search from './Search.jsx';
 import MovieDetail, { Footer } from './MovieDetail.jsx';
 import TVDetail from './TVDetail.jsx';
-import { fetchLibrary, patchWatchlist, playItem, triggerScan, getScanStatus } from './api.js';
+import Settings from './Settings.jsx';
+import {
+  fetchLibrary, setWatchlist as saveWatchlist, playItem, startScan as requestScan,
+  getScanStatus, onScanStatus, getSettings, openExternalUrl,
+} from './api.js';
 
 const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
   "accent": "#ece9e1",
@@ -41,8 +45,7 @@ function ErrorScreen({ error }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', flexDirection: 'column', gap: 16, color: 'var(--fg-2)' }}>
       <div style={{ fontSize: 36, opacity: 0.5 }}>⚠</div>
-      <h2 style={{ margin: 0, fontFamily: 'var(--serif)' }}>Backend offline</h2>
-      <p style={{ color: 'var(--fg-3)', margin: 0 }}>Start the server: <code style={{ color: 'var(--accent)' }}>python main.py</code></p>
+      <h2 style={{ margin: 0, fontFamily: 'var(--serif)' }}>Couldn't load your library</h2>
       <code style={{ fontSize: 11, color: 'var(--fg-4)', marginTop: 8 }}>{error}</code>
     </div>
   );
@@ -60,8 +63,9 @@ export default function App() {
   const [watchlist, setWatchlist] = React.useState(() => new Set());
   const [watched, setWatched] = React.useState(() => new Set());
   const [toast, setToast] = React.useState(null);
-  const [scanStatus, setScanStatus] = React.useState({ running: false, processed: 0, total: 0, current_file: '', errors: [] });
-  const scanPollRef = React.useRef(null);
+  const [playerName, setPlayerName] = React.useState('player');
+  const [scanStatus, setScanStatus] = React.useState({ running: false, phase: 'idle', processed: 0, total: 0, currentFile: '', errors: [], unmatched: [] });
+  const lastPhaseRef = React.useRef('idle');
 
   const refreshLibrary = React.useCallback(() => {
     return fetchLibrary().then((data) => {
@@ -72,41 +76,31 @@ export default function App() {
     });
   }, []);
 
-  const startPolling = React.useCallback(() => {
-    clearInterval(scanPollRef.current);
-    scanPollRef.current = setInterval(async () => {
-      try {
-        const s = await getScanStatus();
-        setScanStatus(s);
-        if (!s.running) {
-          clearInterval(scanPollRef.current);
-          refreshLibrary().catch(() => {});
-        }
-      } catch {}
-    }, 2000);
-  }, [refreshLibrary]);
-
   const startScan = React.useCallback(async () => {
     try {
-      await triggerScan();
-      setScanStatus(s => ({ ...s, running: true, processed: 0, total: 0, current_file: '' }));
-      startPolling();
+      await requestScan();
     } catch (e) {
-      console.error('Scan trigger failed:', e);
+      setToast(`⚠ ${e.message}`);
     }
-  }, [startPolling]);
-
-  // Fetch library on mount; also check if a scan is already in progress
-  React.useEffect(() => {
-    refreshLibrary().catch((err) => setLibError(err.message));
-    getScanStatus().then(s => {
-      setScanStatus(s);
-      if (s.running) startPolling();
-    }).catch(() => {});
-    return () => clearInterval(scanPollRef.current);
   }, []);
 
+  // Fetch the library on mount, and again each time a scan phase completes so
+  // new titles appear during a long first scan.
+  React.useEffect(() => {
+    refreshLibrary().catch((err) => setLibError(err.message));
+    getScanStatus().then(setScanStatus).catch(() => {});
+    getSettings().then((s) => setPlayerName(s.mediaPlayer)).catch(() => {});
+    return onScanStatus((status) => {
+      setScanStatus(status);
+      if (status.phase !== lastPhaseRef.current) {
+        lastPhaseRef.current = status.phase;
+        refreshLibrary().catch(() => {});
+      }
+    });
+  }, [refreshLibrary]);
+
   const navigate = (next) => {
+    if (route.page === 'settings') getSettings().then((s) => setPlayerName(s.mediaPlayer)).catch(() => {});
     const scrollY = window.scrollY;
     const shelfScrolls = Array.from(document.querySelectorAll('.shelf-rail')).map(el => el.scrollLeft);
     navDirRef.current = 'forward';
@@ -150,7 +144,7 @@ export default function App() {
       const next = new Set(prev);
       const adding = !next.has(id);
       adding ? next.add(id) : next.delete(id);
-      patchWatchlist(id, adding).catch(() => {});
+      saveWatchlist(id, adding).catch(() => {});
       return next;
     });
   };
@@ -174,7 +168,7 @@ export default function App() {
   const openExternal = async (item, mode = 'play', ver) => {
     const verb = mode === 'request' ? 'Opening request page'
                : mode === 'trailer' ? 'Opening YouTube trailer'
-               : 'Launching mpv';
+               : `Opening ${playerName}`;
     const tail = mode === 'request' ? '· web'
                : mode === 'trailer' ? '· youtube.com'
                : ver?.title ? `· "${ver.title}"`
@@ -184,14 +178,14 @@ export default function App() {
     if (mode === 'play') {
       try {
         const opts = item.type === 'show'
-          ? { season: ver?.season_num, episode: ver?.num }   // episode object from TVDetail
+          ? { season: ver?.seasonNum, episode: ver?.num }    // episode object from TVDetail
           : { versionIdx: ver?.idx ?? 0 };                  // version object from MovieDetail
         await playItem(item.id, opts);
       } catch (e) {
         setToast(`⚠ ${e.message}`);
       }
     } else if (mode === 'trailer' && item.trailer) {
-      window.open(item.trailer, '_blank', 'noopener');
+      openExternalUrl(item.trailer).catch((e) => setToast(`⚠ ${e.message}`));
     }
   };
 
@@ -232,6 +226,8 @@ export default function App() {
                             items={library.shows} filters={filters} setFilters={setFilters} />;
       case 'watchlist':
         return <WatchlistPage lib={library} {...sharedProps} />;
+      case 'settings':
+        return <Settings {...sharedProps} />;
       case 'detail': {
         const item = library.byId[route.id];
         if (!item) return <div className="page-wide" style={{ padding: 60 }}>Not found.</div>;

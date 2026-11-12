@@ -24,7 +24,11 @@ export default function Search({ query, navigate, watchlist, watched, toggleWatc
 
     Promise.all([
       searchLibrary(query, signal),
-      searchWeb(query, signal),
+      // Web results are extra: being offline shouldn't hide what's in the library.
+      searchWeb(query, signal).catch((err) => {
+        if (err.name === 'AbortError') throw err;
+        return [];
+      }),
     ])
       .then(([local, web]) => {
         setLocalResults(local);

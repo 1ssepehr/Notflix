@@ -36,7 +36,7 @@ export default function Home({ lib, navigate, watchlist, watched, toggleWatchlis
   const recentlyAdded = [...lib.all].sort((a, b) => (b.dateAdded || '').localeCompare(a.dateAdded || '')).slice(0, 12);
   const topRated      = [...lib.all].sort((a, b) => (b.ratings?.imdb || 0) - (a.ratings?.imdb || 0)).slice(0, 12);
   const crimeDrama    = lib.all.filter((m) => m.genres?.includes('Crime') && m.genres?.includes('Drama'));
-  const sciFi         = lib.all.filter((m) => m.genres?.includes('Sci-Fi'));
+  const sciFi         = lib.all.filter((m) => m.genres?.includes('Science Fiction') || m.genres?.includes('Sci-Fi & Fantasy'));
   const cinephile     = lib.all.filter((m) => m.genres?.includes('Drama') && (m.ratings?.rt || 0) >= 90 && m.year >= 2020);
   const tv            = lib.shows;
 
@@ -52,17 +52,18 @@ export default function Home({ lib, navigate, watchlist, watched, toggleWatchlis
             <p>
               {scanning
                 ? `${scanStatus.processed} of ${scanStatus.total || '?'} files processed`
-                : 'Point the scanner at your media folders to get started.'}
+                : 'Add your media folders and a TMDB key in Settings, then scan.'}
             </p>
-            {scanning && scanStatus.current_file && (
+            {scanning && scanStatus.currentFile && (
               <div className="mono muted" style={{ fontSize: 11, marginTop: 6, color: 'var(--fg-4)', maxWidth: 480, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {scanStatus.current_file.split(/[/\\]/).pop()}
+                {scanStatus.currentFile}
               </div>
             )}
             {!scanning && (
-              <button className="btn" style={{ marginTop: 24 }} onClick={startScan}>
-                ⊕ Scan library
-              </button>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 24 }}>
+                <button className="btn" onClick={startScan}>⊕ Scan library</button>
+                <button className="btn secondary" onClick={() => navigate({ page: 'settings' })}>Settings</button>
+              </div>
             )}
           </div>
         </div>

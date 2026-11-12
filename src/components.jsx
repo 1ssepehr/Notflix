@@ -1,8 +1,8 @@
 import React from 'react';
-import { API_BASE } from './api.js';
 
 /* ─── Icons ─────────────────────────────────────────────────────────────── */
 export const Icon = {
+  Gear: (p) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></svg>,
   Search: (p) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" {...p}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>,
   Play: (p) => <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" {...p}><path d="M6 4.5v15l13-7.5z" /></svg>,
   PlayOutline: (p) => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" {...p}><path d="M7 5v14l11-7z" fill="currentColor" stroke="none" /></svg>,
@@ -246,8 +246,8 @@ export function Nav({ route, navigate, goBack, canGoBack, query, setQuery, searc
     return () => window.removeEventListener('keydown', h);
   }, []);
   return (
-    <header className="nav">
-      <div className="nav-inner">
+    <header className="nav" data-tauri-drag-region>
+      <div className="nav-inner" data-tauri-drag-region>
         <div className="nav-brand-group">
           {canGoBack && (
             <button className="iconbtn nav-back" onClick={goBack} aria-label="Go back" title="Go back">
@@ -299,6 +299,11 @@ export function Nav({ route, navigate, goBack, canGoBack, query, setQuery, searc
                 {scanStatus.processed}/{scanStatus.total}
               </span>
             )}
+          </button>
+          <button className={'iconbtn' + (route.page === 'settings' ? ' active' : '')}
+            aria-label="Settings" title="Settings"
+            onClick={() => navigate({ page: 'settings' })}>
+            <Icon.Gear />
           </button>
         </div>
       </div>

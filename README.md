@@ -1,76 +1,38 @@
 # Notflix
 
-A personal media library app — browse, filter, and play your local movies and TV shows through a polished Netflix-style UI.
+A personal media library for macOS: browse your local movies and shows in a
+cinematic interface, and play them in IINA.
 
-**Stack**: React 18 + Vite frontend · FastAPI + SQLite backend · TMDB/OMDb metadata
+**Stack**: Tauri 2 · Rust core · React 18 · SQLite · TMDB and OMDb metadata
 
----
+## Build
 
-## Quick start
+Needs the Xcode Command Line Tools, Rust (`brew install rust`) and Node.
 
-### 1. Configure the backend
-
-```
-cp backend/.env.example backend/.env
-```
-
-Edit `.env` and set:
-- `TMDB_API_KEY` — free key from [themoviedb.org](https://www.themoviedb.org/settings/api)
-- `OMDB_API_KEY` — free key from [omdbapi.com](https://www.omdbapi.com/apikey.aspx)
-- `MOVIE_DIRS` / `TV_DIRS` — paths to your media folders
-- `MEDIA_PLAYER` — e.g. `mpv`, `vlc`, or a full exe path
-
-### 2. Install Python deps
-
-```
-cd backend
-pip install -r requirements.txt
-```
-
-### 3. Install frontend deps
-
-```
+```bash
 npm install
 ```
 
----
-
-## Running
-
-### Dev mode (live reload while editing)
-
-```
-# Terminal 1
-cd backend
-set NOTFLIX_DEV=1 && python main.py    # http://127.0.0.1:8000
-
-# Terminal 2
-npm run dev                             # http://localhost:5173
+```bash
+npm run app:build
 ```
 
-### Run mode (no terminals, one click)
+The app is at `target/release/bundle/macos/Notflix.app`. Drag it to Applications.
 
-Build the frontend once:
-```
-npm run build
-```
+For development with hot reload, run `npm run app:dev`. Run tests with `npm test`.
 
-Then double-click **`Launch Notflix.vbs`**. The backend starts hidden and the app opens at `http://127.0.0.1:8000`. Re-run `npm run build` after any frontend changes; backend changes take effect on next launch.
+## Set up
 
----
+Open **Settings** in the app (the slider icon, top right):
 
-## Features
+1. Add your movie and TV folders.
+2. Add a TMDB API key (free at [themoviedb.org](https://www.themoviedb.org/settings/api)).
+3. Optionally add an OMDb key for IMDb and Rotten Tomatoes scores ([omdbapi.com](https://www.omdbapi.com/apikey.aspx)).
+4. Press **Scan now**.
 
-- Browse movies and TV shows from your local library
-- Metadata, posters, and backdrops from TMDB/OMDb (with failure caching — no repeated failed lookups)
-- Cast photos fetched from TMDB
-- Filter by genre, rating, sort order
-- Watchlist and watched tracking
-- Full-text search + TMDB discovery for titles not in your library
-- One-click play via mpv, VLC, or any configured player
-- TV season tabs with compact episode list; defaults to S1E1
-- Back navigation with scroll position restored; browser back button works
-- Page transitions (rise-in forward, fade back)
-- Drag-to-scroll shelves
-- Daily rotating hero pick, seeded by date
-- Design tweaks panel (Claude Code edit-mode integration)
+`ffprobe` (`brew install ffmpeg`) enables detection of embedded subtitles.
+
+Data lives in `~/Library/Application Support/app.notflix.desktop/`. Your media
+files are never modified.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it's built and how to extend it.

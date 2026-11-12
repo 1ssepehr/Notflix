@@ -16,10 +16,6 @@
 - **Home is movie-light** — the hero prefers shows, and most shelves below are genre rows that
   include both. Worth adding an explicit "Films" shelf (recently added movies only) near the top.
 
-- **Cast thumbnails missing** — cast cards show initials/gradient because the scanner never fetches
-  TMDB profile images. `_create_movie_item` and `_create_show_item` download poster + backdrop
-  but skip `profile_path` from the cast list. Need to download and serve cast headshots similarly.
-
 - **TV play defaults are rough** — "Resume · S2 · E8" always picks the last downloaded episode of
   the active season, not the first unwatched one. Proper fix requires a watched-episode log in the
   DB. Stopgap: default to S1E1 ("Play from pilot") until tracking exists.
@@ -43,6 +39,8 @@
   store resume position (percentage or seconds). Unlocks "Continue watching" shelf on home and
   fixes the TV play defaulting issue above.
 
-- **Scheduled / continuous rescanning** — `AUTO_SCAN_INTERVAL_HOURS` exists in config but is off
-  by default. Add a UI toggle in the Tweaks panel or a settings page, and show "Last scanned X ago"
-  in the footer/nav.
+- **"Last scanned X ago"** — automatic scans are configurable in Settings; show the last scan time
+  in the footer or nav.
+
+- **Watchlist folder import** — `Movies/Watchlist/` on the library drive looks like a hand-kept
+  watchlist. Files there could be added to the watchlist automatically on scan.
